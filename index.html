@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF 右綴じ変換ツール</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans JP", -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fdf6f0 0%, #fce8f3 50%, #ede8fc 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .card {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(180,130,200,0.12);
+      padding: 2.25rem 2rem;
+      width: 100%;
+      max-width: 460px;
+      border: 1.5px solid rgba(255,255,255,0.9);
+    }
+    .header { text-align: center; margin-bottom: 1.75rem; }
+    .header .emoji { font-size: 44px; margin-bottom: 0.5rem; display: block; }
+    .header h1 { font-size: 20px; font-weight: 700; color: #6b4f7a; margin-bottom: 8px; }
+    .header p { font-size: 13px; color: #a07caa; line-height: 1.7; }
+    .header p strong { color: #8b5fa0; font-weight: 500; }
+    #drop-zone {
+      border: 2px dashed #d4a8e0;
+      border-radius: 16px;
+      padding: 2.25rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(248,236,255,0.4);
+      transition: all 0.2s;
+    }
+    #drop-zone:hover, #drop-zone.dragover { background: rgba(240,220,255,0.7); border-color: #b07acc; }
+    #drop-zone .dz-icon { font-size: 38px; margin-bottom: 0.6rem; }
+    #drop-zone .dz-main { font-size: 15px; font-weight: 500; color: #7a4f8a; margin-bottom: 4px; }
+    #drop-zone .dz-sub { font-size: 12px; color: #b898c8; }
+    #prog { display: none; margin-top: 1.25rem; }
+    .bar-wrap { width: 100%; height: 8px; background: #f0e0f8; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #c88de0, #e87bba); width: 0%; transition: width 0.3s; border-radius: 99px; }
+    #prog-text { font-size: 12px; color: #b090c0; text-align: center; }
+    #result { display: none; margin-top: 1.25rem; }
+    .success-box {
+      background: linear-gradient(135deg, #f9f0ff, #fff0f8);
+      border: 1.5px solid #e4b8f0;
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .success-box .s-icon { font-size: 32px; margin-bottom: 6px; }
+    .success-box .s-title { font-size: 16px; font-weight: 700; color: #7a4a8a; margin-bottom: 4px; }
+    .success-box .s-info { font-size: 12px; color: #b080c0; }
+    .dl-btn {
+      display: block; width: 100%; padding: 0.9rem;
+      background: linear-gradient(135deg, #c97fe8, #e87bba);
+      color: #fff; font-size: 15px; font-weight: 700; text-align: center;
+      border-radius: 99px; text-decoration: none; margin-bottom: 0.75rem;
+      box-shadow: 0 4px 16px rgba(200,100,200,0.25); letter-spacing: 0.02em;
+    }
+    .dl-btn:hover { opacity: 0.92; }
+    .dl-hint { font-size: 11px; color: #c0a0cc; text-align: center; margin-bottom: 1rem; line-height: 1.6; }
+    .reset-btn {
+      width: 100%; padding: 0.65rem; font-size: 13px; color: #b090c0;
+      background: none; border: 1.5px solid #e4cef0; border-radius: 99px;
+      cursor: pointer; font-family: inherit; transition: background 0.2s;
+    }
+    .reset-btn:hover { background: #faf0ff; }
+    #err { display: none; margin-top: 1rem; background: #fff5f8; border: 1.5px solid #f5c0d0; border-radius: 12px; padding: 1rem; }
+    #err p { font-size: 13px; color: #c05070; }
+    .how { margin-top: 1.75rem; background: rgba(248,240,255,0.6); border-radius: 14px; padding: 1.1rem 1.25rem; }
+    .how h2 { font-size: 12px; font-weight: 700; color: #a07abb; margin-bottom: 10px; letter-spacing: 0.05em; }
+    .how ol { padding-left: 1.25rem; }
+    .how li { font-size: 12px; color: #b090c0; line-height: 1.9; }
+    .footer { text-align: center; margin-top: 1.5rem; font-size: 11px; color: #caaad8; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <span class="emoji">📖</span>
+    <h1>PDF 右綴じ変換ツール</h1>
+    <p>GoodNotesなどのノートアプリで<br><strong>右から左へめくる（右綴じ）</strong>で読めるように<br>PDFを変換します。</p>
+  </div>
+
+  <div id="drop-zone"
+    onclick="document.getElementById('fi').click()"
+    ondragover="event.preventDefault(); this.classList.add('dragover')"
+    ondragleave="this.classList.remove('dragover')"
+    ondrop="handleDrop(event)">
+    <div class="dz-icon">🗂️</div>
+    <p class="dz-main">PDFをここにドロップ</p>
+    <p class="dz-sub">またはタップして選択</p>
+    <input type="file" id="fi" accept=".pdf" style="display:none" onchange="handleFile(this.files[0])">
+  </div>
+
+  <div id="prog">
+    <div class="bar-wrap"><div class="bar-fill" id="bar"></div></div>
+    <p id="prog-text"></p>
+  </div>
+
+  <div id="result">
+    <div class="success-box">
+      <div class="s-icon">🎀</div>
+      <p class="s-title">変換できました！</p>
+      <p class="s-info" id="out-info"></p>
+    </div>
+    <a id="dl-link" class="dl-btn">⬇ PDFを保存する</a>
+    <p class="dl-hint">保存できない場合は長押し（または右クリック）<br>→「リンク先を別名で保存」</p>
+    <button class="reset-btn" onclick="reset()">✦ 別のPDFを変換する</button>
+  </div>
+
+  <div id="err"><p id="err-text"></p></div>
+
+  <div class="how">
+    <h2>✦ 変換の内容</h2>
+    <ol>
+      <li>1ページ目（表紙）→ そのまま1枚</li>
+      <li>2ページ目以降 → 2枚ずつ見開きに結合</li>
+      <li>全体を逆順に並び替えて右綴じ対応に</li>
+    </ol>
+  </div>
+
+  <p class="footer">ファイルはサーバーに送信されません 🔒</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+let blobUrl = null;
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') handleFile(f);
+  else showErr('PDFファイルを選択してください');
+}
+
+async function handleFile(file) {
+  hideErr();
+  document.getElementById('drop-zone').style.display = 'none';
+  document.getElementById('prog').style.display = 'block';
+  setBar(5, 'PDFを読み込み中...');
+  try {
+    const ab = await file.arrayBuffer();
+    const srcDoc = await PDFLib.PDFDocument.load(ab);
+    const n = srcDoc.getPageCount();
+    const { width: pw, height: ph } = srcDoc.getPage(0).getSize();
+    setBar(20, 'ページを確認中...');
+    const spreads = [];
+    for (let i = 1; i < n; i += 2) spreads.push([i, i + 1 < n ? i + 1 : null]);
+    const outDoc = await PDFLib.PDFDocument.create();
+    for (let s = spreads.length - 1; s >= 0; s--) {
+      const [rightIdx, leftIdx] = spreads[s];
+      const sw = leftIdx !== null ? pw * 2 : pw;
+      const page = outDoc.addPage([sw, ph]);
+      const [embR] = await outDoc.embedPages([srcDoc.getPage(rightIdx)]);
+      page.drawPage(embR, { x: pw, y: 0, width: pw, height: ph });
+      if (leftIdx !== null) {
+        const [embL] = await outDoc.embedPages([srcDoc.getPage(leftIdx)]);
+        page.drawPage(embL, { x: 0, y: 0, width: pw, height: ph });
+      }
+      setBar(20 + Math.round(60 * (spreads.length - s) / spreads.length), `見開きページを作成中... (${spreads.length - s}/${spreads.length}枚)`);
+    }
+    const [embCover] = await outDoc.embedPages([srcDoc.getPage(0)]);
+    const coverPage = outDoc.addPage([pw, ph]);
+    coverPage.drawPage(embCover, { x: 0, y: 0, width: pw, height: ph });
+    setBar(90, 'ファイルを書き出し中...');
+    const bytes = await outDoc.save();
+    setBar(100, 'できました！');
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    blobUrl = URL.createObjectURL(blob);
+    const baseName = file.name.replace(/\.pdf$/i, '');
+    const link = document.getElementById('dl-link');
+    link.href = blobUrl;
+    link.download = baseName + '_右綴じ.pdf';
+    document.getElementById('out-info').textContent = `元 ${n}ページ → 変換後 ${1 + spreads.length}ページ（表紙1枚 + 見開き${spreads.length}枚）`;
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('result').style.display = 'block';
+  } catch(e) {
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('drop-zone').style.display = 'block';
+    showErr('エラーが発生しました: ' + e.message);
+  }
+}
+
+function setBar(pct, text) {
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = text;
+}
+function showErr(msg) { document.getElementById('err-text').textContent = msg; document.getElementById('err').style.display = 'block'; }
+function hideErr() { document.getElementById('err').style.display = 'none'; }
+function reset() {
+  if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  document.getElementById('drop-zone').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('fi').value = '';
+  hideErr();
+}
+</script>
+</body>
+</html>
