@@ -141,11 +141,36 @@ function handleDrop(e) {
   e.preventDefault();
   document.getElementById('drop-zone').classList.remove('dragover');
   const f = e.dataTransfer.files[0];
-  if (f && f.type === 'application/pdf') handleFile(f);
+  if (f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) handleFile(f);
   else showErr('PDFファイルを選択してください');
 }
 
+function hasPageContents(page) {
+  const contents = page.node.Contents();
+  if (!contents || contents === PDFLib.PDFNull) return false;
+  if (contents instanceof PDFLib.PDFArray && contents.size() === 0) return false;
+  return true;
+}
+
+async function drawSourcePage(outDoc, targetPage, srcPage, rect) {
+  if (!hasPageContents(srcPage)) return;
+  const [emb] = await outDoc.embedPages([srcPage]);
+  targetPage.drawPage(emb, rect);
+}
+
+async function addSinglePage(outDoc, srcPage) {
+  const size = srcPage.getSize();
+  const page = outDoc.addPage([size.width, size.height]);
+  await drawSourcePage(outDoc, page, srcPage, {
+    x: 0,
+    y: 0,
+    width: size.width,
+    height: size.height,
+  });
+}
+
 async function handleFile(file) {
+  if (!file) return;
   hideErr();
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('prog').style.display = 'block';
@@ -154,26 +179,39 @@ async function handleFile(file) {
     const ab = await file.arrayBuffer();
     const srcDoc = await PDFLib.PDFDocument.load(ab);
     const n = srcDoc.getPageCount();
-    const { width: pw, height: ph } = srcDoc.getPage(0).getSize();
+    if (n === 0) throw new Error('ページが含まれていないPDFです');
     setBar(20, 'ページを確認中...');
     const spreads = [];
     for (let i = 1; i < n; i += 2) spreads.push([i, i + 1 < n ? i + 1 : null]);
     const outDoc = await PDFLib.PDFDocument.create();
     for (let s = spreads.length - 1; s >= 0; s--) {
       const [rightIdx, leftIdx] = spreads[s];
-      const sw = leftIdx !== null ? pw * 2 : pw;
-      const page = outDoc.addPage([sw, ph]);
-      const [embR] = await outDoc.embedPages([srcDoc.getPage(rightIdx)]);
-      page.drawPage(embR, { x: pw, y: 0, width: pw, height: ph });
+      const rightSrc = srcDoc.getPage(rightIdx);
       if (leftIdx !== null) {
-        const [embL] = await outDoc.embedPages([srcDoc.getPage(leftIdx)]);
-        page.drawPage(embL, { x: 0, y: 0, width: pw, height: ph });
+        const leftSrc = srcDoc.getPage(leftIdx);
+        const rSize = rightSrc.getSize();
+        const lSize = leftSrc.getSize();
+        const sw = lSize.width + rSize.width;
+        const sh = Math.max(lSize.height, rSize.height);
+        const page = outDoc.addPage([sw, sh]);
+        await drawSourcePage(outDoc, page, rightSrc, {
+          x: lSize.width,
+          y: (sh - rSize.height) / 2,
+          width: rSize.width,
+          height: rSize.height,
+        });
+        await drawSourcePage(outDoc, page, leftSrc, {
+          x: 0,
+          y: (sh - lSize.height) / 2,
+          width: lSize.width,
+          height: lSize.height,
+        });
+      } else {
+        await addSinglePage(outDoc, rightSrc);
       }
       setBar(20 + Math.round(60 * (spreads.length - s) / spreads.length), `見開きページを作成中... (${spreads.length - s}/${spreads.length}枚)`);
     }
-    const [embCover] = await outDoc.embedPages([srcDoc.getPage(0)]);
-    const coverPage = outDoc.addPage([pw, ph]);
-    coverPage.drawPage(embCover, { x: 0, y: 0, width: pw, height: ph });
+    await addSinglePage(outDoc, srcDoc.getPage(0));
     setBar(90, 'ファイルを書き出し中...');
     const bytes = await outDoc.save();
     setBar(100, 'できました！');
@@ -190,7 +228,11 @@ async function handleFile(file) {
   } catch(e) {
     document.getElementById('prog').style.display = 'none';
     document.getElementById('drop-zone').style.display = 'block';
-    showErr('エラーが発生しました: ' + e.message);
+    document.getElementById('fi').value = '';
+    const msg = /encrypted/i.test(e.message)
+      ? 'パスワード保護（暗号化）されたPDFは変換できません'
+      : e.message;
+    showErr('エラーが発生しました: ' + msg);
   }
 }
 
