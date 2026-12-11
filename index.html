@@ -75,6 +75,75 @@
       cursor: pointer; font-family: inherit; transition: background 0.2s;
     }
     .reset-btn:hover { background: #faf0ff; }
+    #config { display: none; margin-top: 1.25rem; }
+    .file-card {
+      background: rgba(248,240,255,0.7);
+      border: 1.5px solid #e4cef0;
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .file-name { font-size: 13px; font-weight: 700; color: #6b4f7a; word-break: break-all; margin-bottom: 4px; }
+    .file-meta { font-size: 12px; color: #9c79b0; line-height: 1.5; }
+    .config-label { font-size: 13px; font-weight: 700; color: #6b4f7a; margin-bottom: 0.6rem; display: block; }
+    .preset-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 0.75rem; }
+    .preset-btn {
+      padding: 0.55rem 0.4rem;
+      border: 1.5px solid #e4cef0;
+      border-radius: 12px;
+      background: #fff;
+      color: #8b5fa0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.35;
+    }
+    .preset-btn span { display: block; font-size: 10px; color: #b494c4; font-weight: 400; margin-top: 2px; }
+    .preset-btn:hover:not(:disabled) { background: #faf0ff; border-color: #c88de0; }
+    .preset-btn.active {
+      background: linear-gradient(135deg, #f5e6ff, #ffeaf5);
+      border-color: #c88de0;
+      color: #6b3f85;
+      font-weight: 700;
+    }
+    .preset-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stepper-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 0.9rem; font-size: 13px; color: #7a4f8a;
+    }
+    .step-btn {
+      width: 34px; height: 34px; border-radius: 99px;
+      border: 1.5px solid #e4cef0; background: #fff; color: #7a4f8a;
+      font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .step-btn:hover:not(:disabled) { background: #faf0ff; border-color: #c88de0; }
+    .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-input {
+      width: 72px; height: 34px; text-align: center;
+      border: 1.5px solid #d4a8e0; border-radius: 10px;
+      font-size: 14px; font-weight: 700; color: #6b4f7a; font-family: inherit;
+    }
+    .preview-box {
+      background: rgba(255,255,255,0.8);
+      border: 1.5px solid #ebd8f5;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 12px;
+      color: #8b5fa0;
+      line-height: 1.7;
+    }
+    .action-btn {
+      display: block; width: 100%; padding: 0.9rem; border: none;
+      background: linear-gradient(135deg, #c97fe8, #e87bba);
+      color: #fff; font-size: 15px; font-weight: 700; text-align: center;
+      border-radius: 99px; cursor: pointer; font-family: inherit; margin-bottom: 0.65rem;
+      box-shadow: 0 4px 16px rgba(200,100,200,0.25); letter-spacing: 0.02em;
+    }
+    .action-btn:hover { opacity: 0.92; }
+    .sub-btn { margin-bottom: 0.65rem; }
     #err { display: none; margin-top: 1rem; background: #fff5f8; border: 1.5px solid #f5c0d0; border-radius: 12px; padding: 1rem; }
     #err p { font-size: 13px; color: #c05070; }
     .how { margin-top: 1.75rem; background: rgba(248,240,255,0.6); border-radius: 14px; padding: 1.1rem 1.25rem; }
@@ -103,6 +172,32 @@
     <input type="file" id="fi" accept=".pdf" style="display:none" onchange="handleFile(this.files[0])">
   </div>
 
+  <div id="config">
+    <div class="file-card">
+      <div class="file-name" id="file-name"></div>
+      <div class="file-meta" id="file-meta"></div>
+    </div>
+
+    <label class="config-label" for="start-page-input">何ページ目から見開き（2枚組）にする？</label>
+    <div class="preset-group">
+      <button type="button" class="preset-btn" data-start="1" onclick="setStartPage(1)">1ページ目から<span>表紙なし</span></button>
+      <button type="button" class="preset-btn" data-start="2" onclick="setStartPage(2)">2ページ目から<span>表紙1枚</span></button>
+      <button type="button" class="preset-btn" data-start="3" onclick="setStartPage(3)">3ページ目から<span>表紙＋1枚</span></button>
+    </div>
+
+    <div class="stepper-row">
+      <button type="button" class="step-btn" id="btn-prev-page" onclick="changeStartPage(-1)">−</button>
+      <input type="number" class="page-input" id="start-page-input" min="1" value="2" oninput="setStartPage(this.value)" onchange="setStartPage(this.value)">
+      <button type="button" class="step-btn" id="btn-next-page" onclick="changeStartPage(1)">＋</button>
+      <span>ページ目から</span>
+    </div>
+
+    <div class="preview-box" id="preview-text"></div>
+
+    <button type="button" class="action-btn" onclick="convertLoadedPdf()">📖 右綴じPDFに変換する</button>
+    <button type="button" class="reset-btn" onclick="reset()">別のPDFを選び直す</button>
+  </div>
+
   <div id="prog">
     <div class="bar-wrap"><div class="bar-fill" id="bar"></div></div>
     <p id="prog-text"></p>
@@ -116,7 +211,8 @@
     </div>
     <a id="dl-link" class="dl-btn">⬇ PDFを保存する</a>
     <p class="dl-hint">保存できない場合は長押し（または右クリック）<br>→「リンク先を別名で保存」</p>
-    <button class="reset-btn" onclick="reset()">✦ 別のPDFを変換する</button>
+    <button type="button" class="reset-btn sub-btn" onclick="reconfigure()">⚙ 開始ページを変えてやり直す</button>
+    <button type="button" class="reset-btn" onclick="reset()">✦ 別のPDFを変換する</button>
   </div>
 
   <div id="err"><p id="err-text"></p></div>
@@ -124,8 +220,8 @@
   <div class="how">
     <h2>✦ 変換の内容</h2>
     <ol>
-      <li>1ページ目（表紙）→ そのまま1枚</li>
-      <li>2ページ目以降 → 2枚ずつ見開きに結合</li>
+      <li>見開きを開始するページを選択（表紙なしなら1ページ目から）</li>
+      <li>開始ページより前は単独1ページ、以降は2枚ずつ見開きに結合</li>
       <li>全体を逆順に並び替えて右綴じ対応に</li>
     </ol>
   </div>
@@ -136,6 +232,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 let blobUrl = null;
+let loadedPdf = null;
+let startPage = 2;
 
 function handleDrop(e) {
   e.preventDefault();
@@ -169,23 +267,128 @@ async function addSinglePage(outDoc, srcPage) {
   });
 }
 
+function buildPlan(pageCount, start) {
+  const startIdx = start - 1;
+  const spreads = [];
+  for (let i = startIdx; i < pageCount; i += 2) {
+    spreads.push([i, i + 1 < pageCount ? i + 1 : null]);
+  }
+  const pairCount = spreads.filter(([, l]) => l !== null).length;
+  const trailingSingle = spreads.some(([, l]) => l === null) ? 1 : 0;
+  const singleCount = startIdx + trailingSingle;
+  return { startIdx, spreads, pairCount, singleCount, totalOut: startIdx + spreads.length };
+}
+
+function clampStartPage(val, pageCount) {
+  const parsed = parseInt(val, 10);
+  if (Number.isNaN(parsed)) return startPage;
+  return Math.max(1, Math.min(pageCount, parsed));
+}
+
+function setStartPage(val) {
+  if (!loadedPdf) return;
+  startPage = clampStartPage(val, loadedPdf.pageCount);
+  renderConfig();
+}
+
+function changeStartPage(delta) {
+  if (!loadedPdf) return;
+  setStartPage(startPage + delta);
+}
+
+function renderConfig() {
+  if (!loadedPdf) return;
+  const { pageCount } = loadedPdf;
+  const input = document.getElementById('start-page-input');
+  input.max = String(pageCount);
+  input.value = String(startPage);
+  document.getElementById('btn-prev-page').disabled = startPage <= 1;
+  document.getElementById('btn-next-page').disabled = startPage >= pageCount;
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    const p = Number(btn.dataset.start);
+    btn.disabled = p > pageCount;
+    btn.classList.toggle('active', p === startPage);
+  });
+
+  const plan = buildPlan(pageCount, startPage);
+  const singleLabel = startPage === 1
+    ? 'なし'
+    : startPage === 2
+      ? '1ページ目'
+      : `1〜${startPage - 1}ページ目`;
+
+  const pairLabels = [];
+  for (let i = 0; i < plan.spreads.length && pairLabels.length < 3; i++) {
+    const [r, l] = plan.spreads[i];
+    pairLabels.push(l !== null ? `${r + 1}-${l + 1}` : `${r + 1}(単独)`);
+  }
+  if (plan.spreads.length > 3) pairLabels.push('…');
+
+  document.getElementById('preview-text').innerHTML =
+    `単独ページ（末尾）: <strong>${singleLabel}</strong><br>` +
+    `組み合わせ順: <strong>${pairLabels.join(', ')}</strong><br>` +
+    `変換後: <strong>計 ${plan.totalOut}ページ</strong>（単独${plan.singleCount}枚 + 見開き${plan.pairCount}枚）`;
+}
+
 async function handleFile(file) {
   if (!file) return;
   hideErr();
   document.getElementById('drop-zone').style.display = 'none';
+  document.getElementById('config').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
   document.getElementById('prog').style.display = 'block';
-  setBar(5, 'PDFを読み込み中...');
+  setBar(15, 'PDFを読み込み中...');
   try {
     const ab = await file.arrayBuffer();
     const srcDoc = await PDFLib.PDFDocument.load(ab);
-    const n = srcDoc.getPageCount();
-    if (n === 0) throw new Error('ページが含まれていないPDFです');
-    setBar(20, 'ページを確認中...');
-    const spreads = [];
-    for (let i = 1; i < n; i += 2) spreads.push([i, i + 1 < n ? i + 1 : null]);
+    const pageCount = srcDoc.getPageCount();
+    if (pageCount === 0) throw new Error('ページが含まれていないPDFです');
+
+    const blankPages = [];
+    for (let i = 0; i < pageCount; i++) {
+      if (!hasPageContents(srcDoc.getPage(i))) blankPages.push(i + 1);
+    }
+
+    loadedPdf = { file, srcDoc, pageCount, blankPages };
+    startPage = pageCount >= 2 ? 2 : 1;
+
+    document.getElementById('file-name').textContent = file.name;
+    const blankInfo = blankPages.length > 0
+      ? `・空白ページ: ${blankPages.slice(0, 8).join(', ')}${blankPages.length > 8 ? '…' : ''}ページ目`
+      : '';
+    document.getElementById('file-meta').textContent = `全 ${pageCount}ページ${blankInfo}`;
+
+    renderConfig();
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('config').style.display = 'block';
+  } catch (e) {
+    loadedPdf = null;
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('drop-zone').style.display = 'block';
+    document.getElementById('fi').value = '';
+    showErr('エラーが発生しました: ' + formatPdfError(e));
+  }
+}
+
+async function convertLoadedPdf() {
+  if (!loadedPdf) return;
+  hideErr();
+  const { file, srcDoc, pageCount } = loadedPdf;
+  startPage = clampStartPage(document.getElementById('start-page-input').value, pageCount);
+  const plan = buildPlan(pageCount, startPage);
+
+  document.getElementById('config').style.display = 'none';
+  document.getElementById('prog').style.display = 'block';
+  setBar(15, 'ページを準備中...');
+
+  try {
     const outDoc = await PDFLib.PDFDocument.create();
-    for (let s = spreads.length - 1; s >= 0; s--) {
-      const [rightIdx, leftIdx] = spreads[s];
+    const totalSteps = plan.spreads.length + plan.startIdx;
+    let done = 0;
+
+    for (let s = plan.spreads.length - 1; s >= 0; s--) {
+      const [rightIdx, leftIdx] = plan.spreads[s];
       const rightSrc = srcDoc.getPage(rightIdx);
       if (leftIdx !== null) {
         const leftSrc = srcDoc.getPage(leftIdx);
@@ -209,9 +412,16 @@ async function handleFile(file) {
       } else {
         await addSinglePage(outDoc, rightSrc);
       }
-      setBar(20 + Math.round(60 * (spreads.length - s) / spreads.length), `見開きページを作成中... (${spreads.length - s}/${spreads.length}枚)`);
+      done++;
+      setBar(15 + Math.round(70 * done / Math.max(1, totalSteps)), `見開きページを作成中... (${done}/${totalSteps}枚)`);
     }
-    await addSinglePage(outDoc, srcDoc.getPage(0));
+
+    for (let i = plan.startIdx - 1; i >= 0; i--) {
+      await addSinglePage(outDoc, srcDoc.getPage(i));
+      done++;
+      setBar(15 + Math.round(70 * done / Math.max(1, totalSteps)), `単独ページを配置中... (${done}/${totalSteps}枚)`);
+    }
+
     setBar(90, 'ファイルを書き出し中...');
     const bytes = await outDoc.save();
     setBar(100, 'できました！');
@@ -222,18 +432,29 @@ async function handleFile(file) {
     const link = document.getElementById('dl-link');
     link.href = blobUrl;
     link.download = baseName + '_右綴じ.pdf';
-    document.getElementById('out-info').textContent = `元 ${n}ページ → 変換後 ${1 + spreads.length}ページ（表紙1枚 + 見開き${spreads.length}枚）`;
+    document.getElementById('out-info').textContent =
+      `元 ${pageCount}ページ（${startPage}ページ目から見開き） → 変換後 ${plan.totalOut}ページ（単独${plan.singleCount}枚 + 見開き${plan.pairCount}枚）`;
     document.getElementById('prog').style.display = 'none';
     document.getElementById('result').style.display = 'block';
-  } catch(e) {
+  } catch (e) {
     document.getElementById('prog').style.display = 'none';
-    document.getElementById('drop-zone').style.display = 'block';
-    document.getElementById('fi').value = '';
-    const msg = /encrypted/i.test(e.message)
-      ? 'パスワード保護（暗号化）されたPDFは変換できません'
-      : e.message;
-    showErr('エラーが発生しました: ' + msg);
+    document.getElementById('config').style.display = 'block';
+    showErr('エラーが発生しました: ' + formatPdfError(e));
   }
+}
+
+function formatPdfError(e) {
+  return /encrypted/i.test(e.message)
+    ? 'パスワード保護（暗号化）されたPDFは変換できません'
+    : e.message;
+}
+
+function reconfigure() {
+  if (!loadedPdf) return reset();
+  hideErr();
+  document.getElementById('result').style.display = 'none';
+  renderConfig();
+  document.getElementById('config').style.display = 'block';
 }
 
 function setBar(pct, text) {
@@ -244,7 +465,10 @@ function showErr(msg) { document.getElementById('err-text').textContent = msg; d
 function hideErr() { document.getElementById('err').style.display = 'none'; }
 function reset() {
   if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+  loadedPdf = null;
   document.getElementById('drop-zone').style.display = 'block';
+  document.getElementById('config').style.display = 'none';
+  document.getElementById('prog').style.display = 'none';
   document.getElementById('result').style.display = 'none';
   document.getElementById('fi').value = '';
   hideErr();
